@@ -1,7 +1,7 @@
 ﻿const http = require("http");
 const app = require("./src/app");
 
-const PORT = 4017;
+const PORT = 4011;
 const BASE_URL = `http://localhost:${PORT}/api/v1`;
 
 const payloads = [

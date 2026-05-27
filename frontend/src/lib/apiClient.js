@@ -1,7 +1,6 @@
 import axios from 'axios';
-
-const TOKEN_KEY = 'scms_token';
-const USER_KEY = 'scms_user';
+import { store } from '../store';
+import { clearCredentials } from '../store/slices/authSlice';
 
 const DEFAULT_API_BASE_URL = '/api/v1';
 
@@ -23,7 +22,7 @@ const apiClient = axios.create({
 });
 
 apiClient.interceptors.request.use((config) => {
-  const token = localStorage.getItem(TOKEN_KEY);
+  const token = store.getState()?.auth?.token;
 
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
@@ -36,9 +35,7 @@ apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error?.response?.status === 401) {
-      localStorage.removeItem(TOKEN_KEY);
-      localStorage.removeItem(USER_KEY);
-      window.dispatchEvent(new CustomEvent('scms:unauthorized'));
+      store.dispatch(clearCredentials());
 
       if (window.location.pathname !== '/login') {
         window.location.assign('/login');

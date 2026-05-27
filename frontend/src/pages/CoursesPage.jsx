@@ -43,9 +43,9 @@ import {
 } from '@chakra-ui/react';
 import { NavLink, useSearchParams } from 'react-router-dom';
 import { FiArrowRight, FiBookOpen, FiClock, FiEdit2, FiPlus, FiSearch, FiTrash2, FiUsers } from 'react-icons/fi';
-import { toaster } from '../components/SCMSToaster';
+import toaster from '../lib/toaster';
 import PagePlaceholder from '../components/PagePlaceholder';
-import { useAuth } from '../contexts/AuthContext';
+import useAuth from '../hooks/useAuth';
 import apiClient from '../lib/apiClient';
 
 const EMPTY_COURSE_FORM = {

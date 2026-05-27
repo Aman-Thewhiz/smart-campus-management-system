@@ -1,6 +1,7 @@
 const express = require('express');
 const {
   getNotices,
+  getNoticesCount,
   getNoticeById,
   createNotice,
   updateNotice,
@@ -13,6 +14,7 @@ const router = express.Router();
 router.use(authenticateToken);
 
 router.get('/', getNotices);
+router.get('/count', getNoticesCount);
 router.get('/:id', getNoticeById);
 router.post('/', requireRole('admin'), createNotice);
 router.put('/:id', requireRole('admin'), updateNotice);

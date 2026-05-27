@@ -20,7 +20,7 @@ import {
 } from '@chakra-ui/react';
 import { FiCalendar, FiClock, FiMapPin } from 'react-icons/fi';
 import PagePlaceholder from '../components/PagePlaceholder';
-import { useAuth } from '../contexts/AuthContext';
+import useAuth from '../hooks/useAuth';
 import apiClient from '../lib/apiClient';
 
 const WEEK_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
@@ -62,9 +62,9 @@ function SchedulePage() {
   const dayColumnRefs = useRef({});
 
   const weekScheduleQuery = useQuery({
-    queryKey: ['student-schedule', 'week'],
+    queryKey: ['schedule', 'week', user?.role],
     queryFn: fetchWeekSchedule,
-    enabled: user?.role === 'student',
+    enabled: user?.role === 'student' || user?.role === 'faculty',
   });
 
   const todayDay = useMemo(() => {
@@ -108,11 +108,11 @@ function SchedulePage() {
     );
   }, [dayDataByName]);
 
-  if (user?.role !== 'student') {
+  if (user?.role !== 'student' && user?.role !== 'faculty') {
     return (
       <PagePlaceholder
         title="Schedule"
-        description="Faculty schedule enhancements are covered in Phase 8."
+        description="Weekly schedules are available for student and faculty accounts."
       />
     );
   }
@@ -141,7 +141,9 @@ function SchedulePage() {
             Weekly Timetable
           </Heading>
           <Text mt={1} color="blackAlpha.700">
-            Plan your classes for the week at a glance.
+            {user?.role === 'faculty'
+              ? 'Plan your assigned teaching sessions for the week.'
+              : 'Plan your classes for the week at a glance.'}
           </Text>
         </Box>
 

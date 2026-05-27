@@ -1,40 +1,14 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import apiClient from '../lib/apiClient';
-
-const TOKEN_KEY = 'scms_token';
-const USER_KEY = 'scms_user';
-
-const AuthContext = createContext(null);
-
-function parseTokenExpiryMs(token) {
-  if (!token) {
-    return null;
-  }
-
-  try {
-    const payloadPart = token.split('.')[1];
-
-    if (!payloadPart) {
-      return null;
-    }
-
-    const normalizedPayload = payloadPart.replace(/-/g, '+').replace(/_/g, '/');
-    const paddedPayload = normalizedPayload.padEnd(
-      Math.ceil(normalizedPayload.length / 4) * 4,
-      '='
-    );
-    const payload = JSON.parse(window.atob(paddedPayload));
-
-    if (!payload?.exp) {
-      return null;
-    }
-
-    return Number(payload.exp) * 1000;
-  } catch {
-    return null;
-  }
-}
+import {
+  clearCredentials,
+  setCredentials,
+  updateUser as updateUserAction,
+} from '../store/slices/authSlice';
+import AuthContext from './authContextValue';
 
 function normalizeUser(rawUser) {
   if (!rawUser) {
@@ -56,171 +30,97 @@ function normalizeUser(rawUser) {
   return normalized;
 }
 
-function getStoredUser() {
-  const rawUser = localStorage.getItem(USER_KEY);
-
-  if (!rawUser) {
-    return null;
-  }
-
-  try {
-    return normalizeUser(JSON.parse(rawUser));
-  } catch {
-    return null;
-  }
-}
-
 export function AuthProvider({ children }) {
   const navigate = useNavigate();
-  const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY));
-  const [user, setUser] = useState(() => getStoredUser());
-  const [isLoading, setIsLoading] = useState(true);
+  const dispatch = useDispatch();
+  const { user, token, isAuthenticated, isLoading } = useSelector((state) => state.auth);
 
-  const clearAuthState = useCallback(
-    (redirectToLogin = false) => {
-      localStorage.removeItem(TOKEN_KEY);
-      localStorage.removeItem(USER_KEY);
-      setToken(null);
-      setUser(null);
+  const meQuery = useQuery({
+    queryKey: ['auth', 'me', token],
+    queryFn: async () => {
+      const response = await apiClient.get('/auth/me');
+      return response?.data?.data ?? null;
+    },
+    enabled: Boolean(token),
+    retry: 0,
+    refetchOnWindowFocus: false,
+    onSuccess: (data) => {
+      const normalized = normalizeUser(data);
 
-      if (redirectToLogin) {
+      if (!normalized) {
+        dispatch(clearCredentials());
+        navigate('/login', { replace: true });
+        return;
+      }
+
+      dispatch(
+        setCredentials({
+          user: normalized,
+          token,
+        })
+      );
+    },
+    onError: (error) => {
+      if (error?.response?.status === 401) {
+        dispatch(clearCredentials());
         navigate('/login', { replace: true });
       }
     },
-    [navigate]
+  });
+
+  const login = useCallback(
+    async (email, password, role) => {
+      const response = await apiClient.post('/auth/login', {
+        email: typeof email === 'string' ? email.trim().toLowerCase() : email,
+        password,
+        role: typeof role === 'string' ? role.trim().toLowerCase() : role,
+      });
+
+      const payload = response?.data?.data ?? null;
+      const nextToken = payload?.token;
+      const nextUser = normalizeUser(payload?.user);
+
+      if (!nextToken || !nextUser) {
+        throw new Error('Unexpected login response.');
+      }
+
+      dispatch(
+        setCredentials({
+          user: nextUser,
+          token: nextToken,
+        })
+      );
+
+      return nextUser;
+    },
+    [dispatch]
   );
 
-  const login = useCallback(async (email, password, role) => {
-    const response = await apiClient.post('/auth/login', {
-      email: typeof email === 'string' ? email.trim().toLowerCase() : email,
-      password,
-      role: typeof role === 'string' ? role.trim().toLowerCase() : role,
-    });
-
-    const payload = response?.data?.data ?? null;
-    const nextToken = payload?.token;
-    const nextUser = normalizeUser(payload?.user);
-
-    if (!nextToken || !nextUser) {
-      throw new Error('Unexpected login response.');
-    }
-
-    localStorage.setItem(TOKEN_KEY, nextToken);
-    localStorage.setItem(USER_KEY, JSON.stringify(nextUser));
-
-    setToken(nextToken);
-    setUser(nextUser);
-
-    return nextUser;
-  }, []);
-
   const logout = useCallback(() => {
-    clearAuthState(true);
-  }, [clearAuthState]);
+    dispatch(clearCredentials());
+    navigate('/login', { replace: true });
+  }, [dispatch, navigate]);
 
-  useEffect(() => {
-    const handleUnauthorized = () => {
-      clearAuthState(false);
-    };
+  const updateUser = useCallback(
+    (nextUser) => {
+      dispatch(updateUserAction(nextUser));
+    },
+    [dispatch]
+  );
 
-    window.addEventListener('scms:unauthorized', handleUnauthorized);
-
-    return () => {
-      window.removeEventListener('scms:unauthorized', handleUnauthorized);
-    };
-  }, [clearAuthState]);
-
-  useEffect(() => {
-    if (!token) {
-      return undefined;
-    }
-
-    const expiresAt = parseTokenExpiryMs(token);
-
-    if (!expiresAt) {
-      return undefined;
-    }
-
-    const timeoutMs = expiresAt - Date.now();
-
-    if (timeoutMs <= 0) {
-      clearAuthState(true);
-      return undefined;
-    }
-
-    const timeoutId = window.setTimeout(() => {
-      clearAuthState(true);
-    }, timeoutMs);
-
-    return () => {
-      window.clearTimeout(timeoutId);
-    };
-  }, [clearAuthState, token]);
-
-  useEffect(() => {
-    const storedToken = localStorage.getItem(TOKEN_KEY);
-
-    if (!storedToken) {
-      localStorage.removeItem(USER_KEY);
-      setToken(null);
-      setUser(null);
-      setIsLoading(false);
-      return;
-    }
-
-    setToken(storedToken);
-
-    const expiresAt = parseTokenExpiryMs(storedToken);
-
-    if (expiresAt && expiresAt <= Date.now()) {
-      clearAuthState(false);
-      setIsLoading(false);
-      return;
-    }
-
-    const rehydrateUser = async () => {
-      try {
-        const response = await apiClient.get('/auth/me');
-        const hydratedUser = normalizeUser(response?.data?.data);
-
-        if (!hydratedUser) {
-          throw new Error('Unexpected profile response.');
-        }
-
-        localStorage.setItem(USER_KEY, JSON.stringify(hydratedUser));
-        setUser(hydratedUser);
-      } catch {
-        clearAuthState(false);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    rehydrateUser();
-  }, [clearAuthState]);
-
-  const value = useMemo(() => {
-    const isAuthenticated = Boolean(token && user);
-
-    return {
+  const value = useMemo(
+    () => ({
       user,
       token,
-      isLoading,
+      isLoading: isLoading || (Boolean(token) && meQuery.isFetching),
       isAuthenticated,
       login,
       logout,
-    };
-  }, [isLoading, login, logout, token, user]);
+      updateUser,
+    }),
+    [isAuthenticated, isLoading, login, logout, meQuery.isFetching, token, updateUser, user]
+  );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-export function useAuth() {
-  const context = useContext(AuthContext);
-
-  if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider.');
-  }
-
-  return context;
-}

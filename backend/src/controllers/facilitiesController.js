@@ -46,6 +46,7 @@ function mapHostelRow(row) {
   return {
     id: row.hostel_id,
     roomNumber: row.room_number,
+    building: row.building,
     checkInDate: toDateOnly(row.check_in_date),
     student: {
       id: row.student_id,
@@ -183,6 +184,7 @@ async function getHostelById(hostelId) {
       h.hostel_id,
       h.student_id,
       h.room_number,
+      h.building,
       h.check_in_date,
       h.created_at,
       h.updated_at,
@@ -262,6 +264,7 @@ async function getHostelAllocations(req, res, next) {
           h.hostel_id,
           h.student_id,
           h.room_number,
+          h.building,
           h.check_in_date,
           h.created_at,
           h.updated_at,
@@ -295,6 +298,7 @@ async function getHostelAllocations(req, res, next) {
         h.hostel_id,
         h.student_id,
         h.room_number,
+        h.building,
         h.check_in_date,
         h.created_at,
         h.updated_at,
@@ -374,10 +378,15 @@ async function createHostelAllocation(req, res, next) {
 
     const [insertResult] = await pool.query(
       `
-      INSERT INTO hostels (student_id, room_number, check_in_date)
-      VALUES (?, ?, ?)
+      INSERT INTO hostels (student_id, room_number, building, check_in_date)
+      VALUES (?, ?, ?, ?)
       `,
-      [studentId, String(payload.roomNumber).trim(), String(payload.checkInDate).trim()]
+      [
+        studentId,
+        String(payload.roomNumber).trim(),
+        String(payload.building).trim(),
+        String(payload.checkInDate).trim(),
+      ]
     );
 
     const created = await getHostelById(insertResult.insertId);
@@ -435,6 +444,11 @@ async function updateHostelAllocation(req, res, next) {
     if (payload.roomNumber !== undefined) {
       fields.push('room_number = ?');
       params.push(String(payload.roomNumber).trim());
+    }
+
+    if (payload.building !== undefined) {
+      fields.push('building = ?');
+      params.push(String(payload.building).trim());
     }
 
     if (payload.checkInDate !== undefined) {
@@ -706,19 +720,20 @@ async function returnLibraryBorrow(req, res, next) {
       });
     }
 
-    const returnDate = payload.returnDate ? String(payload.returnDate).trim() : getTodayDateString();
+    const returnDate = getTodayDateString();
     const dueDate = toDateOnly(existing.due_date);
     const wasOverdue = returnDate > dueDate;
+    const nextStatus = wasOverdue ? 'overdue' : 'returned';
 
     await pool.query(
       `
       UPDATE library_borrows
       SET return_date = ?,
-          status = 'returned',
+          status = ?,
           updated_at = CURRENT_TIMESTAMP
       WHERE borrow_id = ?
       `,
-      [returnDate, borrowId]
+        [returnDate, nextStatus, borrowId]
     );
 
     const updated = await getLibraryBorrowById(borrowId);

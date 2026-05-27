@@ -39,8 +39,8 @@ import {
   Heading,
 } from '@chakra-ui/react';
 import { FiEdit2, FiPlus, FiSearch, FiUserX } from 'react-icons/fi';
-import { toaster } from '../components/SCMSToaster';
-import { useAuth } from '../contexts/AuthContext';
+import toaster from '../lib/toaster';
+import useAuth from '../hooks/useAuth';
 import PagePlaceholder from '../components/PagePlaceholder';
 import apiClient from '../lib/apiClient';
 
@@ -84,8 +84,7 @@ function getValidationErrors(error) {
   return {};
 }
 
-function FacultyPage() {
-  const { user } = useAuth();
+function AdminFacultyView() {
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [searchDraft, setSearchDraft] = useState('');
@@ -98,15 +97,6 @@ function FacultyPage() {
   });
   const [formValues, setFormValues] = useState(EMPTY_FACULTY_FORM);
   const [formErrors, setFormErrors] = useState({});
-
-  if (user?.role !== 'admin') {
-    return (
-      <PagePlaceholder
-        title="Faculty"
-        description="Faculty management is available for admins only."
-      />
-    );
-  }
 
   const listQueryKey = ['admin-faculty', page, appliedSearch, departmentFilter];
 
@@ -671,6 +661,21 @@ function FacultyPage() {
       </DialogRoot>
     </VStack>
   );
+}
+
+function FacultyPage() {
+  const { user } = useAuth();
+
+  if (user?.role !== 'admin') {
+    return (
+      <PagePlaceholder
+        title="Faculty"
+        description="Faculty management is available for admins only."
+      />
+    );
+  }
+
+  return <AdminFacultyView />;
 }
 
 export default FacultyPage;

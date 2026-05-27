@@ -8,14 +8,8 @@ import {
   ToastRoot,
   ToastTitle,
   VStack,
-  createToaster,
 } from '@chakra-ui/react';
-
-export const toaster = createToaster({
-  placement: 'bottom-end',
-  overlap: false,
-  pauseOnPageIdle: true,
-});
+import toaster from '../lib/toaster';
 
 function SCMSToaster() {
   return (

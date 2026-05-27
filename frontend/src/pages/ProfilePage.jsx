@@ -16,8 +16,7 @@ import {
   Text,
   VStack,
 } from '@chakra-ui/react';
-import PagePlaceholder from '../components/PagePlaceholder';
-import { useAuth } from '../contexts/AuthContext';
+import useAuth from '../hooks/useAuth';
 import apiClient from '../lib/apiClient';
 
 const AVATAR_SWATCHES = [
@@ -53,24 +52,15 @@ function ProfilePage() {
   const { user } = useAuth();
 
   const profileQuery = useQuery({
-    queryKey: ['student-profile', 'me'],
+    queryKey: ['profile', 'me', user?.role],
     queryFn: fetchMyProfile,
-    enabled: user?.role === 'student',
+    enabled: Boolean(user?.role),
   });
 
   const avatarSwatch = useMemo(() => {
     const userId = Number(profileQuery.data?.id || user?.id || 0);
     return AVATAR_SWATCHES[Math.abs(userId) % AVATAR_SWATCHES.length];
   }, [profileQuery.data?.id, user?.id]);
-
-  if (user?.role !== 'student') {
-    return (
-      <PagePlaceholder
-        title="Profile"
-        description="Role-specific profile experiences for faculty and admin are expanded in later phases."
-      />
-    );
-  }
 
   return (
     <VStack align="stretch" gap={6}>
@@ -79,7 +69,7 @@ function ProfilePage() {
           My Profile
         </Heading>
         <Text mt={1} color="blackAlpha.700">
-          Personal information associated with your student account.
+          Personal information associated with your {user?.role || 'campus'} account.
         </Text>
       </Box>
 
@@ -140,14 +130,14 @@ function ProfilePage() {
                 {profileQuery.data.name}
               </Heading>
               <Badge mt={2} bg="blackAlpha.100" color="blackAlpha.800" borderRadius="full" px={2.5} py={1}>
-                Student
+                {user?.role ? user.role.charAt(0).toUpperCase() + user.role.slice(1) : 'Member'}
               </Badge>
             </Box>
 
             <Grid templateColumns={{ base: '1fr', md: 'repeat(2, minmax(0, 1fr))' }} gap={4}>
               <Box borderWidth="1px" borderColor="blackAlpha.100" borderRadius="xl" px={3} py={3}>
                 <Text fontSize="xs" color="blackAlpha.700">
-                  Student ID
+                  Account ID
                 </Text>
                 <Text mt={1} fontWeight="semibold" color="scms.ink">
                   {profileQuery.data.rollNumber || profileQuery.data.id}

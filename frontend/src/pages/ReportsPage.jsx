@@ -27,8 +27,8 @@ import {
 } from '@chakra-ui/react';
 import { useSearchParams } from 'react-router-dom';
 import PagePlaceholder from '../components/PagePlaceholder';
-import { toaster } from '../components/SCMSToaster';
-import { useAuth } from '../contexts/AuthContext';
+import toaster from '../lib/toaster';
+import useAuth from '../hooks/useAuth';
 import apiClient from '../lib/apiClient';
 
 const MANUAL_GRADES = ['A', 'B', 'C', 'D', 'F'];
@@ -332,10 +332,15 @@ function FacultyReportsView() {
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const [marksInput, setMarksInput] = useState('');
-  const [semesterInput, setSemesterInput] = useState('1');
-  const [gradeMode, setGradeMode] = useState('auto');
-  const [manualGrade, setManualGrade] = useState('A');
+  const [gradeFormState, setGradeFormState] = useState({
+    key: '',
+    values: {
+      marksInput: '',
+      semesterInput: '1',
+      gradeMode: 'auto',
+      manualGrade: 'A',
+    },
+  });
 
   const coursesQuery = useQuery({
     queryKey: ['faculty-grades', 'courses'],
@@ -365,7 +370,10 @@ function FacultyReportsView() {
     enabled: Boolean(selectedCourseId),
   });
 
-  const studentOptions = courseDetailsQuery.data?.enrolledStudents || [];
+  const studentOptions = useMemo(
+    () => courseDetailsQuery.data?.enrolledStudents || [],
+    [courseDetailsQuery.data?.enrolledStudents]
+  );
 
   useEffect(() => {
     if (!studentOptions.length || selectedStudentId) {
@@ -390,26 +398,43 @@ function FacultyReportsView() {
     );
   }, [courseResultsQuery.data?.results, selectedStudentId]);
 
+  const gradeFormKey = `${selectedCourseId || 'none'}:${selectedStudentId || 'none'}:${selectedStudentLatestResult?.id || 'new'}`;
+  const defaultGradeFormValues = useMemo(() => {
+    if (selectedStudentLatestResult) {
+      return {
+        marksInput: String(Number(selectedStudentLatestResult.marks || 0)),
+        semesterInput: String(selectedStudentLatestResult.semester || '1'),
+        gradeMode: 'auto',
+        manualGrade: String(selectedStudentLatestResult.grade || 'A'),
+      };
+    }
+
+    return {
+      marksInput: '',
+      semesterInput: '1',
+      gradeMode: 'auto',
+      manualGrade: 'A',
+    };
+  }, [selectedStudentLatestResult]);
+
+  const gradeFormValues =
+    gradeFormState.key === gradeFormKey ? gradeFormState.values : defaultGradeFormValues;
+
+  const { marksInput, semesterInput, gradeMode, manualGrade } = gradeFormValues;
+
   const semesterMatchedResult = selectedStudentAllResults.find(
     (result) => String(result.semester) === String(semesterInput)
   );
 
-  useEffect(() => {
-    if (!selectedStudentId) {
-      return;
-    }
-
-    if (selectedStudentLatestResult) {
-      setMarksInput(String(Number(selectedStudentLatestResult.marks || 0)));
-      setSemesterInput(String(selectedStudentLatestResult.semester || '1'));
-      setManualGrade(String(selectedStudentLatestResult.grade || 'A'));
-      return;
-    }
-
-    setMarksInput('');
-    setSemesterInput('1');
-    setManualGrade('A');
-  }, [selectedStudentId, selectedStudentLatestResult]);
+  const updateGradeFormField = (field, value) => {
+    setGradeFormState((previous) => ({
+      key: gradeFormKey,
+      values: {
+        ...(previous.key === gradeFormKey ? previous.values : defaultGradeFormValues),
+        [field]: value,
+      },
+    }));
+  };
 
   const upsertMutation = useMutation({
     mutationFn: (payload) => apiClient.post('/results', payload),
@@ -616,7 +641,7 @@ function FacultyReportsView() {
                     <Input
                       type="number"
                       value={marksInput}
-                      onChange={(event) => setMarksInput(event.target.value)}
+                      onChange={(event) => updateGradeFormField('marksInput', event.target.value)}
                       placeholder="Enter marks"
                     />
                   </Box>
@@ -627,7 +652,7 @@ function FacultyReportsView() {
                     </Text>
                     <Input
                       value={semesterInput}
-                      onChange={(event) => setSemesterInput(event.target.value)}
+                      onChange={(event) => updateGradeFormField('semesterInput', event.target.value)}
                       placeholder="e.g. 1 or Spring-2026"
                     />
                   </Box>
@@ -645,7 +670,7 @@ function FacultyReportsView() {
                         borderColor={gradeMode === 'auto' ? 'scms.navActive' : 'blackAlpha.200'}
                         bg={gradeMode === 'auto' ? 'scms.navActive' : 'white'}
                         color={gradeMode === 'auto' ? 'white' : 'blackAlpha.800'}
-                        onClick={() => setGradeMode('auto')}
+                        onClick={() => updateGradeFormField('gradeMode', 'auto')}
                       >
                         Auto ({effectiveGrade})
                       </Button>
@@ -663,8 +688,14 @@ function FacultyReportsView() {
                             bg={active ? 'blackAlpha.900' : 'white'}
                             color={active ? 'white' : 'blackAlpha.800'}
                             onClick={() => {
-                              setGradeMode('manual');
-                              setManualGrade(grade);
+                              setGradeFormState((previous) => ({
+                                key: gradeFormKey,
+                                values: {
+                                  ...(previous.key === gradeFormKey ? previous.values : defaultGradeFormValues),
+                                  gradeMode: 'manual',
+                                  manualGrade: grade,
+                                },
+                              }));
                             }}
                           >
                             {grade}

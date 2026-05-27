@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   AvatarFallback,
@@ -12,9 +12,11 @@ import {
   IconButton,
   Input,
   Text,
+  useBreakpointValue,
   VStack,
 } from '@chakra-ui/react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { useDispatch, useSelector } from 'react-redux';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   FiBell,
   FiBookOpen,
@@ -34,8 +36,11 @@ import {
   FiUsers,
   FiX,
 } from 'react-icons/fi';
-import { useAuth } from '../contexts/AuthContext';
+import useAuth from '../hooks/useAuth';
+import toaster from '../lib/toaster';
 import apiClient from '../lib/apiClient';
+import { setActiveNavItem, setSidebarOpen } from '../store/slices/uiSlice';
+import { setUnreadCount } from '../store/slices/notificationSlice';
 
 const PRIMARY_NAV_ITEMS = [
   { label: 'Dashboard', path: '/dashboard', icon: FiHome, roles: ['student', 'faculty', 'admin'] },
@@ -70,8 +75,16 @@ function isPathActive(pathname, targetPath) {
   return pathname === targetPath || pathname.startsWith(`${targetPath}/`);
 }
 
-function SidebarLink({ item, pathname, onNavigate }) {
-  const active = isPathActive(pathname, item.path);
+function resolveActiveNavItem(pathname, items) {
+  const match = items
+    .filter((item) => isPathActive(pathname, item.path))
+    .sort((first, second) => second.path.length - first.path.length)[0];
+
+  return match ? match.path : '/dashboard';
+}
+
+function SidebarLink({ item, activePath, onNavigate }) {
+  const active = activePath === item.path;
 
   return (
     <Box
@@ -92,7 +105,7 @@ function SidebarLink({ item, pathname, onNavigate }) {
         textDecoration: 'none',
         bg: active ? 'scms.navActive' : 'blackAlpha.100',
       }}
-      onClick={onNavigate}
+      onClick={() => onNavigate(item.path)}
     >
       <Icon as={item.icon} boxSize={4} />
       <Text>{item.label}</Text>
@@ -100,7 +113,7 @@ function SidebarLink({ item, pathname, onNavigate }) {
   );
 }
 
-function SidebarContent({ pathname, primaryItems, bottomItems, onNavigate }) {
+function SidebarContent({ activePath, primaryItems, bottomItems, onNavigate }) {
   return (
     <Flex direction="column" h="full" gap={6}>
       <Box>
@@ -117,7 +130,7 @@ function SidebarContent({ pathname, primaryItems, bottomItems, onNavigate }) {
           <SidebarLink
             key={item.path}
             item={item}
-            pathname={pathname}
+            activePath={activePath}
             onNavigate={onNavigate}
           />
         ))}
@@ -130,7 +143,7 @@ function SidebarContent({ pathname, primaryItems, bottomItems, onNavigate }) {
           <SidebarLink
             key={item.path}
             item={item}
-            pathname={pathname}
+            activePath={activePath}
             onNavigate={onNavigate}
           />
         ))}
@@ -140,20 +153,20 @@ function SidebarContent({ pathname, primaryItems, bottomItems, onNavigate }) {
 }
 
 async function fetchNoticesCount() {
-  const response = await apiClient.get('/notices', {
-    params: {
-      page: 1,
-      limit: 1,
-    },
-  });
+  const response = await apiClient.get('/notices/count');
 
-  return Number(response?.data?.data?.pagination?.total || 0);
+  return Number(response?.data?.data?.count || 0);
 }
 
 function AppLayout() {
   const { user, logout } = useAuth();
   const location = useLocation();
-  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
+  const navigate = useNavigate();
+  const dispatch = useDispatch();
+  const unreadCount = useSelector((state) => state.notification.unreadCount);
+  const sidebarOpen = useSelector((state) => state.ui.sidebarOpen);
+  const activeNavItem = useSelector((state) => state.ui.activeNavItem);
+  const isDesktop = useBreakpointValue({ base: false, lg: true });
 
   const noticesCountQuery = useQuery({
     queryKey: ['layout', 'notices-total', user?.role],
@@ -171,12 +184,59 @@ function AppLayout() {
     [user?.role]
   );
 
-  const closeMobileDrawer = () => {
-    setIsMobileNavOpen(false);
+  const allNavItems = useMemo(() => [...primaryItems, ...bottomItems], [bottomItems, primaryItems]);
+
+  const activePath = useMemo(
+    () => resolveActiveNavItem(location.pathname, allNavItems),
+    [allNavItems, location.pathname]
+  );
+
+  useEffect(() => {
+    if (activePath && activePath !== activeNavItem) {
+      dispatch(setActiveNavItem(activePath));
+    }
+  }, [activeNavItem, activePath, dispatch]);
+
+  useEffect(() => {
+    if (typeof noticesCountQuery.data === 'number') {
+      dispatch(setUnreadCount(noticesCountQuery.data));
+    }
+  }, [dispatch, noticesCountQuery.data]);
+
+  const handleNavigate = (path) => {
+    dispatch(setActiveNavItem(path));
+
+    if (!isDesktop) {
+      dispatch(setSidebarOpen(false));
+    }
   };
 
-  const notificationCount = noticesCountQuery.data || 0;
+  const closeMobileDrawer = () => {
+    dispatch(setSidebarOpen(false));
+  };
+
+  const openMobileDrawer = () => {
+    dispatch(setSidebarOpen(true));
+  };
+
+  const notificationCount = unreadCount || 0;
   const firstName = user?.name?.trim()?.split(' ')[0] || 'User';
+
+  useEffect(() => {
+    const message = location.state?.accessDenied ? location.state?.message : null;
+
+    if (!message) {
+      return;
+    }
+
+    toaster.error({
+      title: 'Access restricted',
+      description: message,
+      duration: 5000,
+    });
+
+    navigate(location.pathname, { replace: true, state: {} });
+  }, [location.pathname, location.state, navigate]);
 
   return (
     <Flex
@@ -195,7 +255,7 @@ function AppLayout() {
         backdropFilter="blur(6px)"
         display={{ base: 'none', lg: 'block' }}
       >
-        <SidebarContent pathname={location.pathname} primaryItems={primaryItems} bottomItems={bottomItems} />
+        <SidebarContent activePath={activePath} primaryItems={primaryItems} bottomItems={bottomItems} onNavigate={handleNavigate} />
       </Box>
 
       <Flex direction="column" flex="1" minW={0}>
@@ -217,7 +277,7 @@ function AppLayout() {
               aria-label="Open navigation"
               variant="ghost"
               display={{ base: 'inline-flex', lg: 'none' }}
-              onClick={() => setIsMobileNavOpen(true)}
+              onClick={openMobileDrawer}
             >
               <FiMenu />
             </IconButton>
@@ -308,7 +368,7 @@ function AppLayout() {
         </Box>
       </Flex>
 
-      {isMobileNavOpen ? (
+      {sidebarOpen ? (
         <Box
           position="fixed"
           inset={0}
@@ -336,10 +396,10 @@ function AppLayout() {
             </Flex>
 
             <SidebarContent
-              pathname={location.pathname}
+              activePath={activePath}
               primaryItems={primaryItems}
               bottomItems={bottomItems}
-              onNavigate={closeMobileDrawer}
+              onNavigate={handleNavigate}
             />
           </Box>
         </Box>

@@ -177,7 +177,10 @@ async function getCourses(req, res, next) {
       params.push(departmentId);
     }
 
-    if (facultyMe) {
+    if (req.user.role === 'faculty') {
+      whereClauses.push('c.faculty_id = ?');
+      params.push(req.user.userId);
+    } else if (facultyMe) {
       whereClauses.push('c.faculty_id = ?');
       params.push(req.user.userId);
     } else if (facultyId !== undefined) {
@@ -553,7 +556,7 @@ async function deleteCourse(req, res, next) {
       return sendResponse(res, {
         success: false,
         data: null,
-        message: 'Cannot delete a course with active enrollments.',
+        message: `This course has ${enrollmentCount} enrolled students. Remove them before deleting the course.`,
         statusCode: 409,
       });
     }

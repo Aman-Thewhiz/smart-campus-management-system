@@ -41,7 +41,7 @@ import {
   FiUsers,
   FiX,
 } from 'react-icons/fi';
-import { useAuth } from '../contexts/AuthContext';
+import useAuth from '../hooks/useAuth';
 import apiClient from '../lib/apiClient';
 
 const WEEKDAY_HEADERS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];

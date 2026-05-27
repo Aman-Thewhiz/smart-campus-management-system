@@ -22,9 +22,9 @@ import {
   VStack,
 } from '@chakra-ui/react';
 import { FiEdit2, FiTrash2 } from 'react-icons/fi';
-import { toaster } from '../components/SCMSToaster';
+import toaster from '../lib/toaster';
 import PagePlaceholder from '../components/PagePlaceholder';
-import { useAuth } from '../contexts/AuthContext';
+import useAuth from '../hooks/useAuth';
 import apiClient from '../lib/apiClient';
 
 const EMPTY_NOTICE_FORM = {

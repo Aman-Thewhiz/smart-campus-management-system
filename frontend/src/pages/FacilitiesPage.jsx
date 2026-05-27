@@ -49,14 +49,15 @@ import {
   VStack,
 } from '@chakra-ui/react';
 import { FiEdit2, FiPlus, FiRotateCw, FiTrash2 } from 'react-icons/fi';
-import { toaster } from '../components/SCMSToaster';
+import toaster from '../lib/toaster';
 import PagePlaceholder from '../components/PagePlaceholder';
-import { useAuth } from '../contexts/AuthContext';
+import useAuth from '../hooks/useAuth';
 import apiClient from '../lib/apiClient';
 
 const EMPTY_HOSTEL_FORM = {
   studentId: '',
   roomNumber: '',
+  building: '',
   checkInDate: '',
 };
 
@@ -271,7 +272,7 @@ function StudentFacilitiesView({ user }) {
                   Building
                 </Text>
                 <Text fontWeight="semibold" color="scms.ink">
-                  {String(allocation.roomNumber || '').charAt(0) || 'N/A'} Block
+                  {allocation.building || 'N/A'}
                 </Text>
               </Box>
               <Box>
@@ -741,6 +742,7 @@ function AdminFacilitiesView() {
     setHostelForm({
       studentId: String(allocation.student.id),
       roomNumber: allocation.roomNumber || '',
+      building: allocation.building || '',
       checkInDate: allocation.checkInDate || getTodayDateString(),
     });
     setHostelDialog({
@@ -771,6 +773,7 @@ function AdminFacilitiesView() {
       createHostelMutation.mutate({
         studentId: Number(hostelForm.studentId),
         roomNumber: hostelForm.roomNumber.trim(),
+        building: hostelForm.building.trim(),
         checkInDate: hostelForm.checkInDate,
       });
       return;
@@ -780,6 +783,7 @@ function AdminFacilitiesView() {
       hostelId: hostelDialog.allocation.id,
       payload: {
         roomNumber: hostelForm.roomNumber.trim(),
+        building: hostelForm.building.trim(),
         checkInDate: hostelForm.checkInDate,
       },
     });
@@ -955,6 +959,7 @@ function AdminFacilitiesView() {
                         <TableColumnHeader>Student</TableColumnHeader>
                         <TableColumnHeader>Department</TableColumnHeader>
                         <TableColumnHeader>Room</TableColumnHeader>
+                        <TableColumnHeader>Building</TableColumnHeader>
                         <TableColumnHeader>Check-In</TableColumnHeader>
                         <TableColumnHeader>Actions</TableColumnHeader>
                       </TableRow>
@@ -974,6 +979,7 @@ function AdminFacilitiesView() {
                           </TableCell>
                           <TableCell>{allocation.student.departmentName}</TableCell>
                           <TableCell>{allocation.roomNumber}</TableCell>
+                          <TableCell>{allocation.building || '--'}</TableCell>
                           <TableCell>{formatDateLabel(allocation.checkInDate)}</TableCell>
                           <TableCell>
                             <HStack gap={1.5}>
@@ -1298,6 +1304,25 @@ function AdminFacilitiesView() {
                     {hostelFormErrors.roomNumber ? (
                       <Text mt={1} fontSize="xs" color="red.600">
                         {hostelFormErrors.roomNumber}
+                      </Text>
+                    ) : null}
+                  </Box>
+
+                  <Box>
+                    <Text mb={1.5} fontSize="sm" fontWeight="medium" color="scms.ink">
+                      Building
+                    </Text>
+                    <Input
+                      value={hostelForm.building}
+                      onChange={(event) =>
+                        setHostelForm((previous) => ({ ...previous, building: event.target.value }))
+                      }
+                      placeholder="e.g. A Block"
+                      required
+                    />
+                    {hostelFormErrors.building ? (
+                      <Text mt={1} fontSize="xs" color="red.600">
+                        {hostelFormErrors.building}
                       </Text>
                     ) : null}
                   </Box>

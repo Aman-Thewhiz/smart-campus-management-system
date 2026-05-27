@@ -1,9 +1,16 @@
 import { Center, Spinner } from "@chakra-ui/react";
-import { Navigate } from 'react-router-dom';
-import { useAuth } from '../contexts/AuthContext';
+import { Navigate, useLocation } from 'react-router-dom';
+import useAuth from '../hooks/useAuth';
+
+const ROLE_LABELS = {
+  student: 'students',
+  faculty: 'faculty',
+  admin: 'admins',
+};
 
 function ProtectedRoute({ children, allowedRoles }) {
   const { isAuthenticated, isLoading, user } = useAuth();
+  const location = useLocation();
 
   if (isLoading) {
     return (
@@ -18,7 +25,21 @@ function ProtectedRoute({ children, allowedRoles }) {
   }
 
   if (allowedRoles?.length && !allowedRoles.includes(user?.role)) {
-    return <Navigate to="/dashboard" replace />;
+    const roleLabel = allowedRoles
+      .map((role) => ROLE_LABELS[role] || role)
+      .join(', ');
+
+    return (
+      <Navigate
+        to="/dashboard"
+        replace
+        state={{
+          accessDenied: true,
+          message: `This page is only available to ${roleLabel}.`,
+          from: location.pathname,
+        }}
+      />
+    );
   }
 
   return children;

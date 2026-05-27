@@ -144,7 +144,7 @@ async function login(req, res, next) {
       return sendResponse(res, {
         success: false,
         data: null,
-        message: 'Invalid email, password, or role.',
+        message: "That email and password combination doesn't match any account.",
         statusCode: 401,
       });
     }
@@ -165,6 +165,10 @@ async function login(req, res, next) {
       normalizedPrefix: normalizedHash.slice(0, 4),
       normalizedLength: normalizedHash.length,
     });
+    
+      console.log("USER FROM DB:", user);
+      console.log("HASH FROM DB:", user.password_hash);
+      console.log("PASSWORD ENTERED:", payload.password);
 
     const isPasswordValid = await bcrypt.compare(String(payload.password), normalizedHash);
 
@@ -178,7 +182,7 @@ async function login(req, res, next) {
       return sendResponse(res, {
         success: false,
         data: null,
-        message: 'Invalid email, password, or role.',
+        message: "That email and password combination doesn't match any account.",
         statusCode: 401,
       });
     }

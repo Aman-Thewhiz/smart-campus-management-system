@@ -90,10 +90,10 @@ VALUES
     'faculty'
   );
 
-INSERT INTO hostels (student_id, room_number, check_in_date)
+INSERT INTO hostels (student_id, room_number, building, check_in_date)
 VALUES
-  (1, 'A-101', DATE_SUB(CURDATE(), INTERVAL 20 DAY)),
-  (4, 'B-204', DATE_SUB(CURDATE(), INTERVAL 12 DAY));
+  (1, 'A-101', 'A Block', DATE_SUB(CURDATE(), INTERVAL 20 DAY)),
+  (4, 'B-204', 'B Block', DATE_SUB(CURDATE(), INTERVAL 12 DAY));
 
 INSERT INTO library_borrows (student_id, book_title, borrow_date, due_date, return_date, status)
 VALUES

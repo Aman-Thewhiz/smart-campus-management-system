@@ -29,9 +29,9 @@ function getGradeCaseExpression() {
   `;
 }
 
-function createLastNDatesMap(days) {
-  const today = new Date();
-  today.setUTCHours(0, 0, 0, 0);
+  function createLastNDatesMap(days) {
+    const today = new Date();
+    today.setUTCHours(0, 0, 0, 0);
 
   const entries = [];
   for (let offset = days - 1; offset >= 0; offset -= 1) {

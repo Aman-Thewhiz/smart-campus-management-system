@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Box, Button, Heading, Input, Spinner, Text, VStack } from "@chakra-ui/react";
-import { toaster } from '../components/SCMSToaster';
+import toaster from '../lib/toaster';
 import apiClient from '../lib/apiClient';
 
 function SettingsPage() {
@@ -17,11 +17,6 @@ function SettingsPage() {
     if (newPassword !== confirmNewPassword) {
       const mismatchMessage = 'New password and confirm password must match.';
       setInlineError(mismatchMessage);
-      toaster.error({
-        title: 'Unable to update password',
-        description: mismatchMessage,
-        duration: 5000,
-      });
       return;
     }
 
@@ -56,11 +51,6 @@ function SettingsPage() {
 
       setInlineError(message);
 
-      toaster.error({
-        title: 'Unable to update password',
-        description: message,
-        duration: 5000,
-      });
     } finally {
       setIsSubmitting(false);
     }
@@ -84,6 +74,10 @@ function SettingsPage() {
             Keep your account secure by updating your password regularly.
           </Text>
         </Box>
+
+        <Heading size="md" color="scms.ink">
+          Change Password
+        </Heading>
 
         <Box w="full">
           <Text mb={1.5} fontSize="sm" fontWeight="medium" color="scms.ink">

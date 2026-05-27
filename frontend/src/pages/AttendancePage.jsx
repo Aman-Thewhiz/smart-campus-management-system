@@ -30,8 +30,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 import { FiCheck, FiDownload, FiPieChart, FiX } from 'react-icons/fi';
 import PagePlaceholder from '../components/PagePlaceholder';
-import { toaster } from '../components/SCMSToaster';
-import { useAuth } from '../contexts/AuthContext';
+import toaster from '../lib/toaster';
+import useAuth from '../hooks/useAuth';
 import apiClient from '../lib/apiClient';
 
 const WEEKDAY_HEADERS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -516,7 +516,7 @@ function FacultyAttendanceView({ user }) {
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const [selectedDate, setSelectedDate] = useState(todayDateOnly());
-  const [statusByStudentId, setStatusByStudentId] = useState({});
+  const [statusOverrides, setStatusOverrides] = useState({ key: '', values: {} });
   const [sortConfig, setSortConfig] = useState({ key: 'percentage', direction: 'asc' });
 
   const activeView = searchParams.get('view') === 'summary' ? 'summary' : 'mark';
@@ -556,14 +556,12 @@ function FacultyAttendanceView({ user }) {
     enabled: Boolean(selectedCourseId),
   });
 
-  useEffect(() => {
-    if (!courseDetailsQuery.data?.enrolledStudents) {
-      return;
-    }
+  const sessionStatusKey = `${selectedCourseId || 'none'}:${selectedDate}`;
 
+  const defaultStatusByStudentId = useMemo(() => {
     const defaults = {};
 
-    courseDetailsQuery.data.enrolledStudents.forEach((student) => {
+    (courseDetailsQuery.data?.enrolledStudents || []).forEach((student) => {
       defaults[Number(student.id)] = 'absent';
     });
 
@@ -571,8 +569,16 @@ function FacultyAttendanceView({ user }) {
       defaults[Number(item.student?.id)] = item.status;
     });
 
-    setStatusByStudentId(defaults);
+    return defaults;
   }, [attendanceForDateQuery.data?.items, courseDetailsQuery.data?.enrolledStudents]);
+
+  const statusByStudentId = useMemo(
+    () => ({
+      ...defaultStatusByStudentId,
+      ...(statusOverrides.key === sessionStatusKey ? statusOverrides.values : {}),
+    }),
+    [defaultStatusByStudentId, sessionStatusKey, statusOverrides]
+  );
 
   const submitMutation = useMutation({
     mutationFn: (payload) => apiClient.post('/attendance/mark', payload),
@@ -652,9 +658,12 @@ function FacultyAttendanceView({ user }) {
   };
 
   const toggleStatus = (studentId, status) => {
-    setStatusByStudentId((previous) => ({
-      ...previous,
-      [studentId]: status,
+    setStatusOverrides((previous) => ({
+      key: sessionStatusKey,
+      values: {
+        ...(previous.key === sessionStatusKey ? previous.values : {}),
+        [studentId]: status,
+      },
     }));
   };
 

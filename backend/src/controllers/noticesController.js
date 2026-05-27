@@ -156,6 +156,32 @@ async function getNotices(req, res, next) {
   }
 }
 
+async function getNoticesCount(req, res, next) {
+  try {
+    const visibility = getVisibilityFilter(req.user);
+
+    const [countRows] = await pool.query(
+      `
+      SELECT COUNT(*) AS total
+      FROM notices n
+      WHERE ${visibility.clause}
+      `,
+      visibility.params
+    );
+
+    return sendResponse(res, {
+      success: true,
+      data: {
+        count: Number(countRows[0].total || 0),
+      },
+      message: 'Notice count fetched successfully.',
+      statusCode: 200,
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
 async function getNoticeById(req, res, next) {
   try {
     const noticeId = toInteger(req.params.id);
@@ -355,6 +381,7 @@ async function deleteNotice(req, res, next) {
 
 module.exports = {
   getNotices,
+  getNoticesCount,
   getNoticeById,
   createNotice,
   updateNotice,

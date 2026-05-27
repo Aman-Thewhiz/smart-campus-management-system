@@ -35,7 +35,7 @@ import {
   YAxis,
 } from 'recharts';
 import PagePlaceholder from '../components/PagePlaceholder';
-import { useAuth } from '../contexts/AuthContext';
+import useAuth from '../hooks/useAuth';
 import apiClient from '../lib/apiClient';
 
 const CHART_COLORS = {
@@ -92,18 +92,7 @@ async function fetchTopPerformers() {
   return response?.data?.data || { topStudents: [], topCourses: [] };
 }
 
-function AnalyticsPage() {
-  const { user } = useAuth();
-
-  if (user?.role !== 'admin') {
-    return (
-      <PagePlaceholder
-        title="Analytics"
-        description="Analytics dashboards are available for admins only."
-      />
-    );
-  }
-
+function AdminAnalyticsView() {
   const overviewQuery = useQuery({
     queryKey: ['admin-analytics', 'overview'],
     queryFn: fetchAnalyticsOverview,
@@ -436,6 +425,21 @@ function AnalyticsPage() {
       </Box>
     </VStack>
   );
+}
+
+function AnalyticsPage() {
+  const { user } = useAuth();
+
+  if (user?.role !== 'admin') {
+    return (
+      <PagePlaceholder
+        title="Analytics"
+        description="Analytics dashboards are available for admins only."
+      />
+    );
+  }
+
+  return <AdminAnalyticsView />;
 }
 
 export default AnalyticsPage;

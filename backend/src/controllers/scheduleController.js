@@ -109,11 +109,14 @@ async function getUserCourses(user) {
       c.department_id,
       d.dept_name,
       c.faculty_id,
-      f.name AS faculty_name
+      f.name AS faculty_name,
+      COUNT(e.enrollment_id) AS student_count
     FROM courses c
     INNER JOIN departments d ON d.department_id = c.department_id
     INNER JOIN faculty f ON f.faculty_id = c.faculty_id
+    LEFT JOIN enrollments e ON e.course_id = c.course_id
     WHERE c.faculty_id = ?
+    GROUP BY c.course_id
     ORDER BY c.course_name ASC
     `,
     [user.userId]
@@ -122,7 +125,8 @@ async function getUserCourses(user) {
   return rows;
 }
 
-function buildScheduleItems(courseRows, dayDateMap) {
+function buildScheduleItems(courseRows, dayDateMap, options = {}) {
+  const includeStudentCount = Boolean(options.includeStudentCount);
   const items = [];
 
   courseRows.forEach((course) => {
@@ -138,6 +142,7 @@ function buildScheduleItems(courseRows, dayDateMap) {
         endTime: session.endTime,
         location: session.location,
         teacherName: course.faculty_name,
+        studentCount: includeStudentCount ? Number(course.student_count || 0) : null,
         course: {
           id: course.course_id,
           courseName: course.course_name,
@@ -174,7 +179,9 @@ async function getTodaySchedule(req, res, next) {
 
     const courseRows = await getUserCourses(req.user);
 
-    const classes = buildScheduleItems(courseRows, { [todayName]: todayDate })
+    const classes = buildScheduleItems(courseRows, { [todayName]: todayDate }, {
+      includeStudentCount: req.user.role === 'faculty',
+    })
       .filter((item) => item.day === todayName)
       .map((item) => ({
         ...item,
@@ -201,7 +208,9 @@ async function getWeekSchedule(req, res, next) {
     const weekWindow = getWeekWindow(new Date());
     const courseRows = await getUserCourses(req.user);
 
-    const items = buildScheduleItems(courseRows, weekWindow.dayDateMap);
+    const items = buildScheduleItems(courseRows, weekWindow.dayDateMap, {
+      includeStudentCount: req.user.role === 'faculty',
+    });
 
     const classesByDay = WEEK_DAY_ORDER.map((day) => ({
       day,

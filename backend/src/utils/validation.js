@@ -148,6 +148,7 @@ function parseHostelPayload(body) {
   return {
     studentId: getBodyValue(body, ['studentId', 'student_id']),
     roomNumber: getBodyValue(body, ['roomNumber', 'room_number']),
+    building: getBodyValue(body, ['building']),
     checkInDate: getBodyValue(body, ['checkInDate', 'check_in_date']),
   };
 }
@@ -627,6 +628,12 @@ function validateHostelCreatePayload(payload) {
     addValidationError(errors, 'roomNumber', 'Room number must be 50 characters or fewer.');
   }
 
+  if (isBlank(payload.building)) {
+    addValidationError(errors, 'building', 'Building is required.');
+  } else if (String(payload.building).trim().length > 120) {
+    addValidationError(errors, 'building', 'Building must be 120 characters or fewer.');
+  }
+
   if (isBlank(payload.checkInDate)) {
     addValidationError(errors, 'checkInDate', 'checkInDate is required.');
   } else if (!isValidISODateString(String(payload.checkInDate))) {
@@ -639,7 +646,10 @@ function validateHostelCreatePayload(payload) {
 function validateHostelUpdatePayload(payload) {
   const errors = {};
 
-  const hasAnyField = payload.roomNumber !== undefined || payload.checkInDate !== undefined;
+  const hasAnyField =
+    payload.roomNumber !== undefined ||
+    payload.building !== undefined ||
+    payload.checkInDate !== undefined;
 
   if (!hasAnyField) {
     addValidationError(errors, 'body', 'At least one updatable field is required.');
@@ -650,6 +660,14 @@ function validateHostelUpdatePayload(payload) {
       addValidationError(errors, 'roomNumber', 'Room number cannot be empty.');
     } else if (String(payload.roomNumber).trim().length > 50) {
       addValidationError(errors, 'roomNumber', 'Room number must be 50 characters or fewer.');
+    }
+  }
+
+  if (payload.building !== undefined) {
+    if (isBlank(payload.building)) {
+      addValidationError(errors, 'building', 'Building cannot be empty.');
+    } else if (String(payload.building).trim().length > 120) {
+      addValidationError(errors, 'building', 'Building must be 120 characters or fewer.');
     }
   }
 

@@ -10,10 +10,12 @@ const { authenticateToken, requireRole } = require('../middleware/authMiddleware
 
 const router = express.Router();
 
+router.use(authenticateToken);
+
 router.get('/', getDepartments);
-router.get('/:id', authenticateToken, getDepartmentById);
-router.post('/', authenticateToken, requireRole('admin'), createDepartment);
-router.put('/:id', authenticateToken, requireRole('admin'), updateDepartment);
-router.delete('/:id', authenticateToken, requireRole('admin'), deleteDepartment);
+router.get('/:id', getDepartmentById);
+router.post('/', requireRole('admin'), createDepartment);
+router.put('/:id', requireRole('admin'), updateDepartment);
+router.delete('/:id', requireRole('admin'), deleteDepartment);
 
 module.exports = router;

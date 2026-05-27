@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Box, Button, Flex, Heading, HStack, Input, Spinner, Text, VStack } from "@chakra-ui/react";
 import { Navigate, useNavigate } from 'react-router-dom';
-import { useAuth } from '../contexts/AuthContext';
+import useAuth from '../hooks/useAuth';
 
 const roleOptions = [
   { label: 'Student', value: 'student' },
@@ -33,6 +33,7 @@ function LoginPage() {
   const [role, setRole] = useState('student');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});
   const [errorMessage, setErrorMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -180,26 +181,37 @@ function LoginPage() {
             <Text mb={1.5} fontSize="sm" fontWeight="medium" color="scms.ink">
               Password
             </Text>
-            <Input
-              type="password"
-              value={password}
-              onChange={(event) => {
-                setPassword(event.target.value);
+            <HStack>
+              <Input
+                flex="1"
+                type={showPassword ? 'text' : 'password'}
+                value={password}
+                onChange={(event) => {
+                  setPassword(event.target.value);
 
-                if (fieldErrors.password) {
-                  setFieldErrors((previous) => {
-                    const nextState = { ...previous };
-                    delete nextState.password;
-                    return nextState;
-                  });
-                }
-              }}
-              placeholder="Enter your password"
-              bg="white"
-              borderColor={fieldErrors.password ? 'red.300' : undefined}
-              aria-invalid={fieldErrors.password ? 'true' : 'false'}
-              required
-            />
+                  if (fieldErrors.password) {
+                    setFieldErrors((previous) => {
+                      const nextState = { ...previous };
+                      delete nextState.password;
+                      return nextState;
+                    });
+                  }
+                }}
+                placeholder="Enter your password"
+                bg="white"
+                borderColor={fieldErrors.password ? 'red.300' : undefined}
+                aria-invalid={fieldErrors.password ? 'true' : 'false'}
+                required
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setShowPassword((previous) => !previous)}
+              >
+                {showPassword ? 'Hide' : 'Show'}
+              </Button>
+            </HStack>
 
             {fieldErrors.password ? (
               <Text mt={1.5} fontSize="xs" color="red.600">

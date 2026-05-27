@@ -19,3 +19,33 @@ Thumbs.db
 
 # VS Code
 .vscode/
+
+# Node modules
+node_modules/
+
+# Environment files
+.env
+
+# Build folders
+dist/
+build/
+
+# Debug folders
+.chrome-cdp/
+.chrome-debug/
+.chrome-debug-2/
+.chrome-debug-3/
+.chrome-debug-4/
+
+# Temporary/testing files
+backend/generateHash.js
+
+# Logs
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# VS Code
+.vscode/

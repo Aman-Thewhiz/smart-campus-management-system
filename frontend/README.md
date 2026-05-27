@@ -1,56 +1,29 @@
-# 🎓 Smart Campus Management System (Frontend)
+# Smart Campus Management System Frontend
 
-A modern web-based system to manage campus operations including students, faculty, courses, and attendance.
+React/Vite frontend for SCMS with Chakra UI, Redux Toolkit auth/UI state, redux-persist for auth session persistence, and React Query for all API-owned data.
 
----
+## Available Scripts
 
-## 🚀 Features
+```bash
+npm run dev
+npm run build
+npm run lint
+npm run preview
+```
 
-- 🔐 Role-based Login (Student / Faculty / Admin)
-- 📊 Dashboard Interface
-- 📚 Course Management UI
-- 📝 Attendance Tracking UI
-- 🏫 Department & Facility Pages
-- ⚡ Fast and responsive UI
+## Environment
 
----
+Copy `.env.example` to `.env` and set:
 
-## 🛠 Tech Stack
+- `VITE_API_BASE_URL`: Backend API namespace, including `/api/v1`
+- `VITE_PROXY_TARGET`: Optional dev proxy target when using relative API URLs
 
-- React (Vite)
-- Chakra UI
-- Axios
-- React Router
+## Role Coverage
 
----
+- Student: dashboard, schedule, tasks, tests, courses, attendance, reports, notes, notices, facilities, profile
+- Faculty: dashboard, schedule, courses, student roster, attendance marking, grade entry, notes, notices, profile
+- Admin: dashboard, departments, students, faculty, courses, facilities, notices, analytics, profile
 
+## Build Notes
 
-## 📸 Screenshots
-
-### Login Page
-![Login](./screenshots/login.png.jpeg)
-
-### Dashboard
-![Dashboard](./screenshots/dashboard.png.jpeg)
----
-
-## ⚠️ Backend
-
-Backend (Node.js + MySQL) will be uploaded soon.
-
----
-
-## 📂 Project Structure
-src/
-├── components/
-├── pages/
-├── contexts/
-├── layouts/
-└── utils/
-
-
----
-
-## 👨‍💻 Author
-
-Aman Kumar
+The backend serves `frontend/dist` in production when `NODE_ENV=production`. Build this package before starting the production backend process.

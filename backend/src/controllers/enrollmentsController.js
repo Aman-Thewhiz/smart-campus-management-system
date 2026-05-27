@@ -387,6 +387,7 @@ async function getMyCourses(req, res, next) {
         d.dept_name,
         c.faculty_id,
         f.name AS faculty_name,
+        f.email AS faculty_email,
         COUNT(a.attendance_id) AS total_sessions,
         SUM(CASE WHEN a.status IN ('present', 'late') THEN 1 ELSE 0 END) AS attended_sessions
       FROM enrollments e
@@ -418,6 +419,7 @@ async function getMyCourses(req, res, next) {
             departmentName: row.dept_name,
             facultyId: row.faculty_id,
             facultyName: row.faculty_name,
+            facultyEmail: row.faculty_email,
             scheduleInfo: row.schedule_info,
             scheduleSessions: parseScheduleSessions(row.schedule_info),
           },

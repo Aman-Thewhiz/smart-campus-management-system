@@ -40,9 +40,9 @@ import {
 } from '@chakra-ui/react';
 import { FiEdit2, FiPlus, FiSearch, FiUserX } from 'react-icons/fi';
 import { NavLink, useSearchParams } from 'react-router-dom';
-import { toaster } from '../components/SCMSToaster';
+import toaster from '../lib/toaster';
 import PagePlaceholder from '../components/PagePlaceholder';
-import { useAuth } from '../contexts/AuthContext';
+import useAuth from '../hooks/useAuth';
 import apiClient from '../lib/apiClient';
 
 const PAGE_SIZE = 10;
@@ -805,14 +805,7 @@ function formatLatestGrade(result) {
   return `${result.grade} (${marks})`;
 }
 
-function StudentsPage() {
-  const { user } = useAuth();
-  const isAdmin = user?.role === 'admin';
-
-  if (isAdmin) {
-    return <AdminStudentsView />;
-  }
-
+function FacultyStudentsView({ user }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const isFaculty = user?.role === 'faculty';
 
@@ -1110,6 +1103,16 @@ function StudentsPage() {
       ) : null}
     </VStack>
   );
+}
+
+function StudentsPage() {
+  const { user } = useAuth();
+
+  if (user?.role === 'admin') {
+    return <AdminStudentsView />;
+  }
+
+  return <FacultyStudentsView user={user} />;
 }
 
 export default StudentsPage;

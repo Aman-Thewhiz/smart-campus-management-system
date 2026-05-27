@@ -30,9 +30,9 @@ import {
   VStack,
 } from '@chakra-ui/react';
 import { FiEdit2, FiPlus, FiTrash2 } from 'react-icons/fi';
-import { toaster } from '../components/SCMSToaster';
+import toaster from '../lib/toaster';
 import PagePlaceholder from '../components/PagePlaceholder';
-import { useAuth } from '../contexts/AuthContext';
+import useAuth from '../hooks/useAuth';
 import apiClient from '../lib/apiClient';
 
 function getErrorMessage(error, fallbackMessage) {
@@ -58,8 +58,7 @@ async function fetchDepartmentStats() {
   return response?.data?.data || [];
 }
 
-function DepartmentsPage() {
-  const { user } = useAuth();
+function AdminDepartmentsView() {
   const queryClient = useQueryClient();
   const [dialogState, setDialogState] = useState({
     open: false,
@@ -68,15 +67,6 @@ function DepartmentsPage() {
   });
   const [deptName, setDeptName] = useState('');
   const [formErrors, setFormErrors] = useState({});
-
-  if (user?.role !== 'admin') {
-    return (
-      <PagePlaceholder
-        title="Departments"
-        description="Department management is available for admins only."
-      />
-    );
-  }
 
   const departmentsQuery = useQuery({
     queryKey: ['admin-departments', 'list'],
@@ -489,6 +479,21 @@ function DepartmentsPage() {
       </DialogRoot>
     </VStack>
   );
+}
+
+function DepartmentsPage() {
+  const { user } = useAuth();
+
+  if (user?.role !== 'admin') {
+    return (
+      <PagePlaceholder
+        title="Departments"
+        description="Department management is available for admins only."
+      />
+    );
+  }
+
+  return <AdminDepartmentsView />;
 }
 
 export default DepartmentsPage;
